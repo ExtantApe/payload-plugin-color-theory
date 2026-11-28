@@ -46,7 +46,7 @@ It hasn't been used on a live site yet. On a local copy of a real site (Chromium
 
 **Works with:**
 
-- **Nested Docs Browser** (`@extantape/payload-plugin-nested-docs-browser`): the browser's `--ndb-*` variables fall back to the `--palette-*` tokens Color Theory writes, so it picks up the site's theme with nothing to set. They share token names, not code.
+- **Nested Docs Browser** (`@extantape/payload-plugin-nested-docs-browser`): the browser's `--ndb-*` variables fall back to the `--palette-*` tokens Color Theory writes, so it picks up the site's theme with nothing to set. Neither imports the other. Only the token names are shared.
 - **Polyglot** (`@extantape/payload-plugin-polyglot`): the language picker and the translation notice fall back to the same `--palette-*` tokens.
 - **Admin screens of other plugins:** with `applyToAdmin` on, any plugin whose admin screens use Payload's `--theme-*` colors follows your palette there too. Each plugin's README says whether it does.
 
