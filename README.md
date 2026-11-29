@@ -42,9 +42,13 @@ It hasn't been used on a live site yet. On a local copy of a real site (Chromium
 
 **On its own.** Color Theory needs only Payload. It adds its own collection, global and CSS endpoints, and your site links the CSS. It doesn't use any other plugin.
 
+**Needs.** Payload `^3.80.0`, `@payloadcms/ui` `^3.80.0` and React `^19.0.0` as peer dependencies. No other EXTANT APE plugin is required.
+
 **Works with:**
 
-- **Nested Docs Browser** (`@extantape/payload-plugin-nested-docs-browser`): the browser's `--ndb-*` variables fall back to the `--palette-*` tokens Color Theory writes, so it picks up the site's theme with nothing to set. They share token names, not code.
+- **Nested Docs Browser** (`@extantape/payload-plugin-nested-docs-browser`): the browser's `--ndb-*` variables fall back to the `--palette-*` tokens Color Theory writes, so it picks up the site's theme with nothing to set. Neither imports the other. Only the token names are shared.
+- **Polyglot** (`@extantape/payload-plugin-polyglot`): the language picker and the translation notice fall back to the same `--palette-*` tokens.
+- **Admin screens of other plugins:** with `applyToAdmin` on, any plugin whose admin screens use Payload's `--theme-*` colors follows your palette there too. Each plugin's README says whether it does.
 
 **Family.** Color Theory is in the Theme family, with Stock Images, which is named but not built yet. The families are a working draft that may change.
 
