@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- README: corrected the test count, which theme colors are required, what the monochromatic harmony does, what the intensity test covers, and removed the line saying no live site used it. Tested: each claim was read against the source and the changelog. Not-tested: nothing was run locally.
+
 ## 0.1.1 (2026-11-15)
 
 - `colorModeScript()` can be called from a server component (a root layout). It is exported from the main entry and from `@extantape/payload-plugin-color-theory/mode/script`, neither of which is a client module. The published 0.1.0 only had it in `/mode`, a `'use client'` module, so a server layout failed with "Attempted to call colorModeScript() from the server". The `/mode` entry still re-exports it for client code.
