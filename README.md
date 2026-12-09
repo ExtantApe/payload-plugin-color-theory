@@ -2,18 +2,18 @@
 
 Color Theory for Payload: build site and admin themes from color harmonies (complementary, triadic, tetradic and more), with contrast checked in light and dark, an Auto, Light and Dark switch, and JSON import and export with hex values.
 
-**Status:** early, 0.x. 38 tests pass. Tried on a local copy of a real site in Chromium, light and dark:
+**Status:** early, 0.x. 42 tests. Tried on a local copy of a real site in Chromium, light and dark:
 
 - the editor works: presets, harmonies, import, export and save;
 - the admin takes on a saved theme's colors;
 - axe finds no contrast problems in anything this plugin draws.
 
-It hasn't been used on a live site yet. On a local copy of a real site (Chromium, light and dark, desktop and phone), the light/dark switch, Bold brand intensity, the header and its menus passed axe on eight pages. The editor's UI kit and the exact-colors warnings have only been tested in jsdom so far.
+On a local copy of a real site (Chromium, light and dark, desktop and phone), the light/dark switch, Bold brand intensity, the header and its menus passed axe on eight pages. The editor's UI kit and the exact-colors warnings have only been tested in jsdom so far.
 
 ## What it does
 
-- **Harmonies.** From one base color: monochromatic, analogous, complementary, split complementary, triadic, tetradic (rectangle) and square. Hues are rotated in OKLCH, a perceptual color space, so the results look equally light and belong together.
-- **Themes from a few colors.** A theme is a name and a handful of hex colors: primary, secondary, accent, a neutral (the color grays lean toward), and optionally success, warning and error.
+- **Harmonies.** From one base color: monochromatic, analogous, complementary, split complementary, triadic, tetradic (rectangle) and square. Monochromatic gives lighter and darker versions. The others rotate the hue in OKLCH, a perceptual color space, so the results look equally light and belong together.
+- **Themes from a few colors.** A theme is a name and a handful of hex colors: primary and a neutral (the color grays lean toward), and optionally secondary, accent, success, warning and error.
 - **Tokens for the site.** `--palette-*` variables for light and dark: surfaces, text, borders, and for each role a fill, the text on it, a readable text shade and a soft background.
 - **Payload's admin, too.** It gets its own `--color-base-*`, success, warning and error scales, the variables Payload is themed with, so the admin's own dark mode keeps working. Off until you turn it on.
 - **Readable by construction.** Text passes WCAG AA (4.5:1) on every surface it can sit on: the page, cards, sunken areas and its own soft badge background. Fills stand out from the page (3:1). A brand color that doesn't pass is moved in lightness only, keeping its hue. The editor shows every pair with its ratio.
@@ -23,7 +23,7 @@ It hasn't been used on a live site yet. On a local copy of a real site (Chromium
   - `ColorModeSelector`: an Auto / Light / Dark select you can label in any language.
 
   The choice is stored under `payload-theme`, the key Payload's website template uses, so choices people already made carry over.
-- **Brand intensity.** One setting for how much of the site carries the brand colors: Off, Subtle, Balanced or Bold (the default). Each level turns on more kinds of element: Subtle colors button fills; Balanced adds the header and badge colors; Bold adds the thin bands on cards and the washes behind page intros. Any kind can be set to always on or always off. The site reads them as tokens (`--palette-button`, `--palette-header`, `--palette-header-rule`, `--palette-badge-*`, `--palette-band`, `--palette-wash`), so it needs no settings code. Every level passes WCAG AA (tested).
+- **Brand intensity.** One setting for how much of the site carries the brand colors: Off, Subtle, Balanced or Bold (the default). Each level turns on more kinds of element: Subtle colors button fills; Balanced adds the header and badge colors; Bold adds the thin bands on cards and the washes behind page intros. Any kind can be set to always on or always off. The site reads them as tokens (`--palette-button`, `--palette-header`, `--palette-header-rule`, `--palette-badge-*`, `--palette-band`, `--palette-wash`), so it needs no settings code. Every level passes WCAG AA with every preset (tested).
 - **Adjust, or keep my exact colors.** By default colors are adjusted for accessibility. Switch a theme to "Use my exact colors" and nothing is moved: the editor marks what falls short and offers the nearest passing color, but saving still works.
 - **A live UI kit in the editor.** A header, buttons, links, a card with its band, badges, a form field and an alert, in light and dark side by side, updated as you change colors. A red mark sits on any element that fails WCAG AA; open it for "Better for accessibility: #xxxxxx" and a "Use this" button. Under the kit, a live WCAG table (closed by default) gives each pair's ratio, graded AAA, AA, "AA, close" or Fails in color and in words; choosing a row points at that element. The result is announced politely once you pause.
 - **Import and export.** Themes are plain JSON with hex values (`format: "color-theory/1"`). Import checks every field and says what's wrong. The admin refuses to save a theme that wouldn't import.
