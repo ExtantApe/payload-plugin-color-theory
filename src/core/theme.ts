@@ -1,4 +1,4 @@
-import { contrast, ensureContrast, hexToOklch, isHex, onColor, oklchToHex } from './color.js'
+import { contrast, ensureContrast, hexToOklch, hexToRgb, isHex, onColor, oklchToHex, rgbToHex } from './color.js'
 import { harmony, SCHEMES, type Scheme } from './harmony.js'
 
 /**
@@ -193,6 +193,23 @@ export function payloadAdminVariables(t: Theme): Tokens {
   put('warning', scale(c.warning))
   put('error', scale(c.error))
   return out
+}
+
+/** Resolved colors for a page that does not load the site's stylesheet, such as a closed-site or sign-in page. */
+export type PageColors = { background: string; text: string; muted: string; accent: string }
+
+/**
+ * The theme's colors worked out to plain hex values, for each mode, for a plugin's standalone pages. Those pages
+ * carry their own styles and never see the `--palette-*` variables, so a host passes these as the page's theme.
+ * Background, text and muted text come from the same tokens the site uses. The accent is the readable shade of the
+ * primary color.
+ */
+export function pageColors(t: Theme): { light: PageColors; dark: PageColors } {
+  const tk = tokens(t)
+  // A chosen color can be kept as typed (`#abc`), so each value is rewritten as a six-digit hex.
+  const hex = (v: string) => rgbToHex(hexToRgb(v))
+  const pick = (m: Tokens): PageColors => ({ background: hex(m['--palette-surface']!), text: hex(m['--palette-text']!), muted: hex(m['--palette-text-muted']!), accent: hex(m['--palette-primary-text']!) })
+  return { light: pick(tk.light), dark: pick(tk.dark) }
 }
 
 /** One text or UI pair the theme produces. `role` is the chosen color it depends on, if any. */

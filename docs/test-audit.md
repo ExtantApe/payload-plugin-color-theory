@@ -1,5 +1,13 @@
 # Test audit
 
+## 2026-12-13: pageColors
+
+A new helper turns the theme into plain hex colors for other plugins' standalone pages.
+
+**Gap added:** `test/pageColors.test.ts` (matches the tokens, is six-digit hex even for a three-digit primary, 4.5:1 for text, muted text and accent in adjust mode in every preset).
+
+**Skipped:** exact mode contrast (the host chose those colors), and how a page looks.
+
 ## 2026-12-12
 
 - Access tests check all four write permissions with string, object, numeric, boolean, and promise answers, plus thrown errors and rejected promises.
