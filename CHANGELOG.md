@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **New `pageColors(theme)`.** Returns the theme's background, text, muted text and accent as plain hex values, for light and dark, so a host can pass them to another plugin's standalone page (closed-site, sign-in and confirmation pages cannot read `--palette-*`). Nothing existing changes. Tested: three new tests check the values match the site tokens in every preset, are six-digit hex, and keep text, muted text and the accent at 4.5:1 on the background when colors are adjusted. Not tested: the values on a real page; in `exact` mode the accent is the chosen color as it is, so it can be below 4.5:1.
+
 ## 0.2.0 (2026-12-12)
 
 **Host action: give `access`.** Setup now refuses a missing `access` function, so a host that left it out must add one.

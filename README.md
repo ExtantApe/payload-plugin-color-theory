@@ -48,6 +48,7 @@ On a local copy of a real site (Chromium, light and dark, desktop and phone), th
 
 - **Nested Docs Browser** (`@extantape/payload-plugin-nested-docs-browser`): the browser's `--ndb-*` variables fall back to the `--palette-*` tokens Color Theory writes, so it picks up the site's theme with nothing to set. Neither imports the other. Only the token names are shared.
 - **Polyglot** (`@extantape/payload-plugin-polyglot`): the language picker and the translation notice fall back to the same `--palette-*` tokens.
+- **Standalone pages of other plugins** (a closed-site page, a sign-in or confirmation page): these carry their own styles and never load your stylesheet, so they can't read `--palette-*`. `pageColors(theme)` from `@extantape/payload-plugin-color-theory/core` returns the theme's background, text, muted text and accent as plain hex values for light and dark, and you pass them as that plugin's page theme (for example `renderPage(content, pageColors(theme))` in Maintenance). The accent is the readable shade of the primary color. Each plugin keeps its own colors when you pass nothing.
 - **Admin screens of other plugins:** with `applyToAdmin` on, any plugin whose admin screens use Payload's `--theme-*` colors follows your palette there too. Each plugin's README says whether it does.
 
 **Family.** Color Theory is in the Theme family, with Stock Images, which is named but not built yet. The families are a working draft that may change.
