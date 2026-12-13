@@ -112,6 +112,50 @@ describe('scales and tokens', () => {
 })
 
 describe('import and export', () => {
+  const nested: Theme = {
+    format: 'color-theory/1',
+    name: 'Nested',
+    colors: { primary: '#cf8137', neutral: '#3b2a26' },
+    harmony: { scheme: 'triadic', base: 'primary' },
+    radius: { md: 0, lg: 64 },
+    intensity: { level: 'balanced', groups: { buttons: 'off' } },
+  }
+
+  it('round-trips a valid nested theme unchanged', () => {
+    expect(parseTheme(exportTheme(nested))).toEqual({ theme: nested, problems: [] })
+    const withEmptyGroups = { ...nested, intensity: { groups: {} } }
+    expect(parseTheme(withEmptyGroups)).toEqual({ theme: withEmptyGroups, problems: [] })
+  })
+
+  it.each(['harmony', 'radius', 'intensity'] as const)('refuses unknown keys in %s', (field) => {
+    const result = parseTheme({ ...nested, [field]: { ...nested[field], extra: true } })
+    expect(result.theme).toBeNull()
+    expect(result.problems.join(' ')).toMatch(new RegExp(field, 'i'))
+  })
+
+  it.each(['colors', 'harmony', 'radius', 'intensity', 'groups'] as const)('refuses non-plain objects for %s', (field) => {
+    for (const value of [[], null, false, 'invalid', new Date(), Object.create({ unexpected: true })]) {
+      const result = parseTheme(field === 'groups'
+        ? { ...nested, intensity: { groups: value } }
+        : { ...nested, [field]: value })
+      expect(result.theme).toBeNull()
+      expect(result.problems.join(' ')).toMatch(new RegExp(field, 'i'))
+    }
+  })
+
+  it('checks the harmony scheme and base and both radius values', () => {
+    for (const invalid of [
+      { harmony: { ...nested.harmony, scheme: ['triadic'] } },
+      { harmony: { ...nested.harmony, base: 'extra' } },
+      { harmony: { scheme: 'triadic' } },
+      { radius: { md: '8' } },
+      { radius: { lg: -1 } },
+      { radius: { lg: 65 } },
+    ]) {
+      expect(parseTheme({ ...nested, ...invalid }).theme).toBeNull()
+    }
+  })
+
   it('round-trips a theme through JSON', () => {
     for (const t of PRESETS) {
       const back = parseTheme(exportTheme(t))
@@ -127,7 +171,7 @@ describe('import and export', () => {
 
   it('refuses what it can’t trust, saying why', () => {
     expect(parseTheme('{not json').problems).toEqual(['That isn’t JSON.'])
-    const bad = parseTheme({ name: '', colors: { primary: 'orange', neutral: '#000', glow: '#fff', error: 'red' }, harmony: { scheme: 'pentadic' }, radius: { md: 500 } })
+    const bad = parseTheme({ name: '', colors: { primary: 'orange', neutral: '#000', glow: '#fff', error: 'red' }, harmony: { scheme: 'pentadic', base: 'primary' }, radius: { md: 500 } })
     expect(bad.theme).toBeNull()
     expect(bad.problems).toEqual([
       'The theme needs a name.',
@@ -175,6 +219,20 @@ describe('brand intensity', () => {
 })
 
 describe('exact colors', () => {
+  it.each([
+    { id: 'links-page', primary: '#a73dae', raw: 4.49917, displayed: 4.5, min: 4.5, pass: false },
+    { id: 'primary-ui', primary: '#a73dae', raw: 4.49917, displayed: 4.5, min: 3, pass: true },
+    { id: 'links-page', primary: '#474f56', raw: 6.9999994, displayed: 7, min: 4.5, pass: true },
+  ])('grades $id on the raw ratio below $displayed even when display rounds up', ({ id, primary, raw, displayed, min, pass }) => {
+    const theme = { ...pale, colors: { ...pale.colors, primary } }
+    const light = tokens(theme).light
+    const ratio = contrast(light['--palette-link']!, light['--palette-surface']!)
+    expect(ratio).toBeCloseTo(raw, 6)
+    expect(ratio).toBeLessThan(displayed)
+    const check = contrastReport(theme).find((c) => c.id === id && c.mode === 'light')
+    expect(check).toMatchObject({ ratio: displayed, min, pass, aaa: false })
+  })
+
   const pale: Theme = { format: 'color-theory/1', name: 'Pale', colors: { primary: '#f5c99b', neutral: '#3b2a26' }, accessibility: 'exact' }
   it('uses the chosen colors as they are, so the report shows what falls short', () => {
     const v = tokens(pale).light
@@ -226,7 +284,7 @@ describe('theme validation', () => {
         'Unknown format "color-theory/99"; expected "color-theory/1".',
         '"primary" needs a hex color like #cf8137.',
         '"neutral" needs a hex color like #cf8137.',
-        '"intensity" is an object with a level and optional groups.',
+        '"intensity" must be a plain object.',
       ],
     })
   })

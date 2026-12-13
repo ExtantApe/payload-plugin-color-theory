@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed an access fallback, theme validation and a contrast rounding problem found in a test audit
+
 - README: corrected the test count, which theme colors are required, what the monochromatic harmony does, what the intensity test covers, and removed the line saying no live site used it. Tested: each claim was read against the source and the changelog. Not-tested: nothing was run locally.
 
 ## 0.1.1 (2026-11-15)

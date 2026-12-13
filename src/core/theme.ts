@@ -1,5 +1,5 @@
 import { contrast, ensureContrast, hexToOklch, isHex, onColor, oklchToHex } from './color.js'
-import { harmony, type Scheme } from './harmony.js'
+import { harmony, SCHEMES, type Scheme } from './harmony.js'
 
 /**
  * A theme is a few named colors, saved as plain JSON with hex values, so it can be imported, exported and
@@ -246,9 +246,10 @@ export function contrastReport(t: Theme): ContrastCheck[] {
   for (const mode of ['light', 'dark'] as const) {
     const v = tk[mode]
     for (const p of CONTRAST_PAIRS) {
-      const ratio = Math.round(contrast(v[p.fg]!, v[p.bg]!) * 100) / 100
-      const pass = ratio >= p.min
-      const check: ContrastCheck = { id: p.id, mode, pair: p.label, ratio, min: p.min, pass, aaa: ratio >= (p.min === 3 ? 4.5 : 7), ...(p.role ? { role: p.role } : {}) }
+      const rawRatio = contrast(v[p.fg]!, v[p.bg]!)
+      const ratio = Math.round(rawRatio * 100) / 100
+      const pass = rawRatio >= p.min
+      const check: ContrastCheck = { id: p.id, mode, pair: p.label, ratio, min: p.min, pass, aaa: rawRatio >= (p.min === 3 ? 4.5 : 7), ...(p.role ? { role: p.role } : {}) }
       if (!pass && p.role) {
         const s = suggestFor(t, c[p.role], p, mode)
         if (s) check.suggest = s
@@ -289,6 +290,14 @@ export function themeCss(t: Theme, opts: { selector?: string; darkSelector?: str
   ].join('\n')
 }
 
+const COLOR_KEYS = ['primary', 'neutral', 'secondary', 'accent', 'success', 'warning', 'error'] as const
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
+}
+
 /** Reads a theme from JSON (a string or parsed), strictly: hex colors only, known fields only. */
 export function parseTheme(input: unknown): { theme: Theme | null; problems: string[] } {
   const problems: string[] = []
@@ -300,42 +309,80 @@ export function parseTheme(input: unknown): { theme: Theme | null; problems: str
       return { theme: null, problems: ['That isn’t JSON.'] }
     }
   }
-  if (!v || typeof v !== 'object') return { theme: null, problems: ['A theme is an object with a name and colors.'] }
-  const o = v as Record<string, unknown>
+  if (!isPlainObject(v)) return { theme: null, problems: ['A theme is an object with a name and colors.'] }
+  const o = v
+  const readObject = (value: unknown, field: string, keys: readonly string[], keyLabel = field) => {
+    if (value === undefined) return
+    if (!isPlainObject(value)) {
+      problems.push(`"${field}" must be a plain object.`)
+      return
+    }
+    for (const key of Reflect.ownKeys(value)) {
+      if (typeof key !== 'string' || !keys.includes(key)) problems.push(`Unknown ${keyLabel} "${String(key)}".`)
+    }
+    return value
+  }
   if (o.format !== undefined && o.format !== 'color-theory/1') problems.push(`Unknown format "${String(o.format)}"; expected "color-theory/1".`)
   const name = typeof o.name === 'string' ? o.name.trim().slice(0, 80) : ''
   if (!name) problems.push('The theme needs a name.')
-  const colors = (o.colors && typeof o.colors === 'object' ? o.colors : {}) as Record<string, unknown>
-  const known = ['primary', 'secondary', 'accent', 'neutral', 'success', 'warning', 'error']
-  for (const k of Object.keys(colors)) if (!known.includes(k)) problems.push(`Unknown color "${k}".`)
-  for (const k of ['primary', 'neutral']) if (!isHex(colors[k])) problems.push(`"${k}" needs a hex color like #cf8137.`)
-  for (const k of ['secondary', 'accent', 'success', 'warning', 'error']) if (colors[k] !== undefined && !isHex(colors[k])) problems.push(`"${k}" isn't a hex color.`)
-  const scheme = (o.harmony as { scheme?: unknown } | undefined)?.scheme
-  if (scheme !== undefined && !['monochromatic', 'analogous', 'complementary', 'split-complementary', 'triadic', 'tetradic', 'square'].includes(String(scheme))) problems.push(`Unknown harmony "${String(scheme)}".`)
-  const radius = o.radius as { md?: unknown; lg?: unknown } | undefined
-  for (const k of ['md', 'lg'] as const) if (radius?.[k] !== undefined && !(typeof radius[k] === 'number' && radius[k]! >= 0 && radius[k]! <= 64)) problems.push(`Radius "${k}" must be a number of pixels from 0 to 64.`)
-  if (o.accessibility !== undefined && o.accessibility !== 'adjust' && o.accessibility !== 'exact') problems.push('"accessibility" is "adjust" or "exact".')
-  const intensity = o.intensity as { level?: unknown; groups?: Record<string, unknown> } | undefined
-  if (intensity !== undefined) {
-    if (!intensity || typeof intensity !== 'object') problems.push('"intensity" is an object with a level and optional groups.')
-    else {
-      if (intensity.level !== undefined && !INTENSITY_LEVELS.includes(intensity.level as IntensityLevel)) problems.push(`Unknown intensity level "${String(intensity.level)}"; use ${INTENSITY_LEVELS.join(', ')}.`)
-      for (const [k, x] of Object.entries(intensity.groups ?? {})) {
-        if (!BRAND_GROUPS.some((g) => g.id === k)) problems.push(`Unknown intensity group "${k}".`)
-        else if (x !== 'on' && x !== 'off') problems.push(`Intensity group "${k}" is "on" or "off".`)
-      }
+  const colors = readObject(o.colors, 'colors', COLOR_KEYS, 'color') ?? {}
+  const normalizedColors: Partial<ThemeColors> = {}
+  for (const key of COLOR_KEYS) {
+    const hex = colors[key]
+    if (isHex(hex)) {
+      const trimmed = hex.trim().toLowerCase()
+      normalizedColors[key] = trimmed.startsWith('#') ? trimmed : `#${trimmed}`
+    } else if (key === 'primary' || key === 'neutral') {
+      problems.push(`"${key}" needs a hex color like #cf8137.`)
+    } else if (hex !== undefined) {
+      problems.push(`"${key}" isn't a hex color.`)
     }
   }
+  const harmonyInput = readObject(o.harmony, 'harmony', ['scheme', 'base'])
+  let harmonySettings: Theme['harmony']
+  if (harmonyInput) {
+    const scheme = SCHEMES.find((s) => s.id === harmonyInput.scheme)?.id
+    const base = COLOR_KEYS.find((key) => key === harmonyInput.base)
+    if (!scheme) problems.push(`Unknown harmony "${String(harmonyInput.scheme)}".`)
+    if (!base) problems.push('Harmony "base" must be a known color role.')
+    if (scheme && base) harmonySettings = { scheme, base }
+  }
+  const radiusKeys = ['md', 'lg'] as const
+  const radiusInput = readObject(o.radius, 'radius', radiusKeys)
+  const radius: NonNullable<Theme['radius']> = {}
+  for (const key of radiusKeys) {
+    const pixels = radiusInput?.[key]
+    if (pixels === undefined) continue
+    if (typeof pixels === 'number' && pixels >= 0 && pixels <= 64) radius[key] = pixels
+    else problems.push(`Radius "${key}" must be a number of pixels from 0 to 64.`)
+  }
+  if (o.accessibility !== undefined && o.accessibility !== 'adjust' && o.accessibility !== 'exact') problems.push('"accessibility" is "adjust" or "exact".')
+  const intensityInput = readObject(o.intensity, 'intensity', ['level', 'groups'])
+  const intensity: NonNullable<Theme['intensity']> = {}
+  const level = INTENSITY_LEVELS.find((key) => key === intensityInput?.level)
+  if (level) intensity.level = level
+  else if (intensityInput?.level !== undefined) problems.push(`Unknown intensity level "${String(intensityInput.level)}"; use ${INTENSITY_LEVELS.join(', ')}.`)
+  const groupKeys = BRAND_GROUPS.map((group) => group.id)
+  const groupsInput = readObject(intensityInput?.groups, 'intensity groups', groupKeys, 'intensity group')
+  if (groupsInput) {
+    const groups: NonNullable<typeof intensity.groups> = {}
+    for (const key of groupKeys) {
+      if (!Object.hasOwn(groupsInput, key)) continue
+      const setting = groupsInput[key]
+      if (setting === 'on' || setting === 'off') groups[key] = setting
+      else problems.push(`Intensity group "${key}" is "on" or "off".`)
+    }
+    intensity.groups = groups
+  }
   if (problems.length) return { theme: null, problems }
-  const norm = (h: unknown) => (typeof h === 'string' ? (h.trim().startsWith('#') ? h.trim() : `#${h.trim()}`).toLowerCase() : undefined)
   const theme: Theme = {
     format: 'color-theory/1',
     name,
-    colors: Object.fromEntries(Object.entries(colors).map(([k, h]) => [k, norm(h)])) as unknown as ThemeColors,
-    ...(o.harmony ? { harmony: o.harmony as Theme['harmony'] } : {}),
-    ...(radius ? { radius: radius as Theme['radius'] } : {}),
-    ...(o.accessibility ? { accessibility: o.accessibility as Theme['accessibility'] } : {}),
-    ...(intensity ? { intensity: { ...(intensity.level ? { level: intensity.level as IntensityLevel } : {}), ...(intensity.groups && Object.keys(intensity.groups).length ? { groups: intensity.groups as NonNullable<Theme['intensity']>['groups'] } : {}) } } : {}),
+    colors: normalizedColors as ThemeColors,
+    ...(harmonySettings ? { harmony: harmonySettings } : {}),
+    ...(radiusInput ? { radius } : {}),
+    ...(o.accessibility === 'adjust' || o.accessibility === 'exact' ? { accessibility: o.accessibility } : {}),
+    ...(intensityInput ? { intensity } : {}),
   }
   return { theme, problems: [] }
 }

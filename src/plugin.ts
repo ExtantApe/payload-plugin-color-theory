@@ -5,7 +5,7 @@ import { APIError, type Access, type CollectionConfig, type Config, type Endpoin
 import { parseTheme, PRESETS, themeCss, type Theme } from './core/index.js'
 
 export type ColorTheoryOptions = {
-  /** Who may create, change and choose themes. Required: nobody by default. Everyone may read them (they're colors). */
+  /** Required. Controls who may create, change and choose themes. Everyone may read them. */
   access: Access
   /** Admin group for the collection and global. */
   adminGroup?: string
@@ -85,6 +85,9 @@ export async function activeThemeCss(payload: Payload, o: Pick<ColorTheoryOption
 export const colorTheory =
   (o: ColorTheoryOptions): Plugin =>
   (config: Config): Config => {
+    if (typeof o?.access !== 'function') {
+      throw new Error('color-theory needs an access function to control who can write themes and settings.')
+    }
     const css = (forWhat: 'site' | 'admin'): Endpoint => ({
       path: forWhat === 'site' ? '/color-theory/theme.css' : '/color-theory/admin.css',
       method: 'get',
