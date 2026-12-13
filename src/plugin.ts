@@ -16,12 +16,12 @@ export type ColorTheoryOptions = {
 const THEMES = 'color-themes'
 const SETTINGS = 'color-theory'
 
-function themesCollection(o: ColorTheoryOptions): CollectionConfig {
+function themesCollection(o: ColorTheoryOptions, access: Access): CollectionConfig {
   return {
     slug: THEMES,
     labels: { singular: 'Color theme', plural: 'Color themes' },
     admin: { useAsTitle: 'name', group: o.adminGroup, defaultColumns: ['name', 'updatedAt'], description: 'Themes built from color harmonies. Choose the one in use under Color theory.' },
-    access: { read: () => true, create: o.access, update: o.access, delete: o.access },
+    access: { read: () => true, create: access, update: access, delete: access },
     fields: [
       { name: 'name', type: 'text', required: true, maxLength: 80 },
       {
@@ -48,12 +48,12 @@ function themesCollection(o: ColorTheoryOptions): CollectionConfig {
   }
 }
 
-function settingsGlobal(o: ColorTheoryOptions): GlobalConfig {
+function settingsGlobal(o: ColorTheoryOptions, access: Access): GlobalConfig {
   return {
     slug: SETTINGS,
     label: 'Color theory',
     admin: { group: o.adminGroup, description: 'The theme in use, and where it applies.' },
-    access: { read: () => true, update: o.access },
+    access: { read: () => true, update: access },
     fields: [
       { name: 'activeTheme', label: 'Theme in use', type: 'relationship', relationTo: THEMES as never },
       { name: 'applyToSite', label: 'Use it on the site', type: 'checkbox', defaultValue: true },
@@ -88,6 +88,14 @@ export const colorTheory =
     if (typeof o?.access !== 'function') {
       throw new Error('color-theory needs an access function to control who can write themes and settings.')
     }
+    const hostAccess = o.access
+    const access: Access = async (args) => {
+      try {
+        return (await hostAccess(args)) === true
+      } catch {
+        return false
+      }
+    }
     const css = (forWhat: 'site' | 'admin'): Endpoint => ({
       path: forWhat === 'site' ? '/color-theory/theme.css' : '/color-theory/admin.css',
       method: 'get',
@@ -103,8 +111,8 @@ export const colorTheory =
     const admin = config.admin ?? {}
     return {
       ...config,
-      collections: [...(config.collections ?? []), themesCollection(o)],
-      globals: [...(config.globals ?? []), settingsGlobal(o)],
+      collections: [...(config.collections ?? []), themesCollection(o, access)],
+      globals: [...(config.globals ?? []), settingsGlobal(o, access)],
       endpoints: [...(config.endpoints ?? []), css('site'), css('admin'), presets],
       admin: { ...admin, components: { ...admin.components, providers: [...(admin.components?.providers ?? []), '@extantape/payload-plugin-color-theory/client#AdminThemeStyles'] } },
     }

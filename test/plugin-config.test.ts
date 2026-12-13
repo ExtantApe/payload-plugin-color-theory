@@ -1,5 +1,5 @@
-import { type Config } from 'payload'
-import { describe, expect, it } from 'vitest'
+import { type Access, type Config } from 'payload'
+import { describe, expect, it, vi } from 'vitest'
 
 import { colorTheory, PRESETS, type ColorTheoryOptions } from '../src/index.js'
 
@@ -9,13 +9,26 @@ describe('plugin configuration', () => {
     expect(() => colorTheory({} as unknown as ColorTheoryOptions)(config)).toThrow(/color-theory needs an access function/)
   })
 
-  it('uses the given access function for every write', async () => {
-    const access = () => ({ name: { equals: 'Allowed' } })
-    const config = await colorTheory({ access })({} as unknown as Config)
+  const accessCases: [string, () => unknown, boolean][] = [
+    ['a string', () => 'yes', false],
+    ['an empty object', () => ({}), false],
+    ['a number', () => 1, false],
+    ['exactly true', () => true, true],
+    ['a thrown error', () => { throw new Error('Access failed') }, false],
+    ['a promise of true', async () => true, true],
+    ['a rejected promise', async () => { throw new Error('Access failed') }, false],
+  ]
+
+  it.each(accessCases)('checks %s for every write', async (_answer, hostAccess, allowed) => {
+    const access = vi.fn(hostAccess)
+    const config = await colorTheory({ access: access as unknown as Access })({} as unknown as Config)
     const collection = config.collections!.find((c) => c.slug === 'color-themes')!
     const settings = config.globals!.find((g) => g.slug === 'color-theory')!
-    for (const write of [collection.access?.create, collection.access?.update, collection.access?.delete, settings.access?.update]) {
-      expect(write).toBe(access)
+    const args = { req: { user: null }, id: 'theme-id', data: { name: 'Theme' } } as unknown as Parameters<Access>[0]
+    for (const write of [collection.access!.create!, collection.access!.update!, collection.access!.delete!, settings.access!.update!]) {
+      access.mockClear()
+      expect(await write(args)).toBe(allowed)
+      expect(access).toHaveBeenCalledExactlyOnceWith(args)
     }
   })
 

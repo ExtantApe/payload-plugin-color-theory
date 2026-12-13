@@ -156,6 +156,17 @@ describe('import and export', () => {
     }
   })
 
+  it.each([
+    ['format', { format: { toString: 1 } }, 'Unknown format'],
+    ['harmony.scheme', { harmony: { scheme: { toString: 1 }, base: 'primary' } }, 'Unknown harmony'],
+    ['intensity.level', { intensity: { level: { toString: 1 } } }, 'Unknown intensity level'],
+  ] as const)('reports a problem for an object in %s with a non-callable toString', (_field, input, problem) => {
+    expect(parseTheme({ ...PRESETS[0], ...input })).toEqual({
+      theme: null,
+      problems: [expect.stringContaining(problem)],
+    })
+  })
+
   it('round-trips a theme through JSON', () => {
     for (const t of PRESETS) {
       const back = parseTheme(exportTheme(t))

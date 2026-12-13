@@ -89,10 +89,14 @@ export function ThemeEditor({ path }: { path: string }) {
     set({ ...theme, colors, harmony: undefined })
   }
   const doImport = (text: string) => {
-    const r = parseTheme(text)
-    if (!r.theme) return setSaid(`Not imported: ${r.problems.join(' ')}`)
-    set(r.theme)
-    setSaid(`Imported "${r.theme.name}".`)
+    try {
+      const r = parseTheme(text)
+      if (!r.theme) return setSaid(`Not imported: ${r.problems.join(' ')}`)
+      set(r.theme)
+      setSaid(`Imported "${r.theme.name}".`)
+    } catch {
+      setSaid('Not imported: The theme could not be imported.')
+    }
   }
   const json = exportTheme(theme)
 

@@ -322,7 +322,8 @@ export function parseTheme(input: unknown): { theme: Theme | null; problems: str
     }
     return value
   }
-  if (o.format !== undefined && o.format !== 'color-theory/1') problems.push(`Unknown format "${String(o.format)}"; expected "color-theory/1".`)
+  const format = typeof o.format === 'string' ? o.format : ''
+  if (o.format !== undefined && format !== 'color-theory/1') problems.push(`Unknown format "${format}"; expected "color-theory/1".`)
   const name = typeof o.name === 'string' ? o.name.trim().slice(0, 80) : ''
   if (!name) problems.push('The theme needs a name.')
   const colors = readObject(o.colors, 'colors', COLOR_KEYS, 'color') ?? {}
@@ -341,9 +342,10 @@ export function parseTheme(input: unknown): { theme: Theme | null; problems: str
   const harmonyInput = readObject(o.harmony, 'harmony', ['scheme', 'base'])
   let harmonySettings: Theme['harmony']
   if (harmonyInput) {
-    const scheme = SCHEMES.find((s) => s.id === harmonyInput.scheme)?.id
+    const schemeInput = typeof harmonyInput.scheme === 'string' ? harmonyInput.scheme : ''
+    const scheme = SCHEMES.find((s) => s.id === schemeInput)?.id
     const base = COLOR_KEYS.find((key) => key === harmonyInput.base)
-    if (!scheme) problems.push(`Unknown harmony "${String(harmonyInput.scheme)}".`)
+    if (!scheme) problems.push(`Unknown harmony "${schemeInput}".`)
     if (!base) problems.push('Harmony "base" must be a known color role.')
     if (scheme && base) harmonySettings = { scheme, base }
   }
@@ -359,9 +361,10 @@ export function parseTheme(input: unknown): { theme: Theme | null; problems: str
   if (o.accessibility !== undefined && o.accessibility !== 'adjust' && o.accessibility !== 'exact') problems.push('"accessibility" is "adjust" or "exact".')
   const intensityInput = readObject(o.intensity, 'intensity', ['level', 'groups'])
   const intensity: NonNullable<Theme['intensity']> = {}
-  const level = INTENSITY_LEVELS.find((key) => key === intensityInput?.level)
+  const levelInput = typeof intensityInput?.level === 'string' ? intensityInput.level : ''
+  const level = INTENSITY_LEVELS.find((key) => key === levelInput)
   if (level) intensity.level = level
-  else if (intensityInput?.level !== undefined) problems.push(`Unknown intensity level "${String(intensityInput.level)}"; use ${INTENSITY_LEVELS.join(', ')}.`)
+  else if (intensityInput?.level !== undefined) problems.push(`Unknown intensity level "${levelInput}"; use ${INTENSITY_LEVELS.join(', ')}.`)
   const groupKeys = BRAND_GROUPS.map((group) => group.id)
   const groupsInput = readObject(intensityInput?.groups, 'intensity groups', groupKeys, 'intensity group')
   if (groupsInput) {
