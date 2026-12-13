@@ -1,4 +1,4 @@
-import { contrast, ensureContrast, hexToOklch, isHex, onColor, oklchToHex } from './color.js'
+import { contrast, ensureContrast, hexToOklch, hexToRgb, isHex, onColor, oklchToHex, rgbToHex } from './color.js'
 import { harmony, SCHEMES, type Scheme } from './harmony.js'
 
 /**
@@ -206,7 +206,9 @@ export type PageColors = { background: string; text: string; muted: string; acce
  */
 export function pageColors(t: Theme): { light: PageColors; dark: PageColors } {
   const tk = tokens(t)
-  const pick = (m: Tokens): PageColors => ({ background: m['--palette-surface']!, text: m['--palette-text']!, muted: m['--palette-text-muted']!, accent: m['--palette-primary-text']! })
+  // A chosen color can be kept as typed (`#abc`), so each value is rewritten as a six-digit hex.
+  const hex = (v: string) => rgbToHex(hexToRgb(v))
+  const pick = (m: Tokens): PageColors => ({ background: hex(m['--palette-surface']!), text: hex(m['--palette-text']!), muted: hex(m['--palette-text-muted']!), accent: hex(m['--palette-primary-text']!) })
   return { light: pick(tk.light), dark: pick(tk.dark) }
 }
 
