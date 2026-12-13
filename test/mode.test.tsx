@@ -95,4 +95,19 @@ describe('choosing a mode', () => {
     expect(select.value).toBe('dark')
     expect(screen.getByRole('option', { name: 'Automatisch' })).toBeTruthy()
   })
+
+  it('falls back to the device with storage blocked and still applies a choice for this visit', () => {
+    const storage = Object.getOwnPropertyDescriptor(window, 'localStorage')!
+    Object.defineProperty(window, 'localStorage', { configurable: true, get: () => { throw new Error('blocked') } })
+    try {
+      dark = true
+      app()
+      expect(screen.getByRole('status').textContent).toBe('auto/dark')
+      fireEvent.change(screen.getByLabelText('Color mode'), { target: { value: 'light' } })
+      expect(screen.getByRole('status').textContent).toBe('light/light')
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    } finally {
+      Object.defineProperty(window, 'localStorage', storage)
+    }
+  })
 })

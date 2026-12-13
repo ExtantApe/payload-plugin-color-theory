@@ -41,6 +41,28 @@ describe('harmonies', () => {
     expect(harmony(base, 'monochromatic').every((h) => hueDistance(base, h) < 8)).toBe(true)
     expect(SCHEMES.map((s) => s.id)).toEqual(['monochromatic', 'analogous', 'complementary', 'split-complementary', 'triadic', 'tetradic', 'square'])
   })
+
+  it('keeps lightness when rotating hues and changes it for monochromatic shades', () => {
+    const base = '#8a776e'
+    const start = hexToOklch(base)
+    const rotations = [
+      ['split-complementary', [150, 210]],
+      ['tetradic', [60, 180, 240]],
+      ['square', [90, 180, 270]],
+    ] as const
+    for (const [scheme, turns] of rotations) {
+      const shades = harmony(base, scheme).slice(1).map(hexToOklch)
+      expect(shades).toHaveLength(turns.length)
+      shades.forEach((shade, i) => {
+        const expected = (start.h + turns[i]!) % 360
+        expect(Math.abs(shade.h - expected)).toBeLessThan(4)
+        expect(shade.l).toBeCloseTo(start.l, 2)
+      })
+    }
+    const [, lighter, darker] = harmony(base, 'monochromatic').map(hexToOklch)
+    expect(lighter!.l).toBeGreaterThan(start.l)
+    expect(darker!.l).toBeLessThan(start.l)
+  })
 })
 
 describe('scales and tokens', () => {
@@ -192,5 +214,20 @@ describe('reading intensity and accessibility', () => {
     expect(bad.problems.join(' ')).toMatch(/"bands" is "on" or "off"/)
     // Themes saved before these settings existed still read, and mean adjust + Bold.
     expect(parseTheme({ name: 'Old', colors: { primary: '#cf8137', neutral: '#3b2a26' } }).theme).not.toHaveProperty('intensity')
+  })
+})
+
+describe('theme validation', () => {
+  it('refuses a non-object, an unknown format, missing required colors and malformed intensity', () => {
+    expect(parseTheme('null')).toEqual({ theme: null, problems: ['A theme is an object with a name and colors.'] })
+    expect(parseTheme({ name: 'Broken', format: 'color-theory/99', colors: {}, intensity: 'bold' })).toEqual({
+      theme: null,
+      problems: [
+        'Unknown format "color-theory/99"; expected "color-theory/1".',
+        '"primary" needs a hex color like #cf8137.',
+        '"neutral" needs a hex color like #cf8137.',
+        '"intensity" is an object with a level and optional groups.',
+      ],
+    })
   })
 })

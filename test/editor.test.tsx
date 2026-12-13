@@ -88,4 +88,32 @@ describe('the theme editor', () => {
     act(() => vi.advanceTimersByTime(1000))
     expect(status.textContent).toMatch(/contrast checks? falls? short of WCAG AA/)
   })
+
+  it('keeps the current theme on a bad import and exports the next valid import', () => {
+    current = co
+    render(<ThemeEditor path="theme" />)
+    const input = screen.getByLabelText(/Paste a theme/)
+    const button = screen.getByRole('button', { name: 'Import' })
+    fireEvent.change(input, { target: { value: '{bad json' } })
+    fireEvent.click(button)
+    expect(screen.getByText(/Not imported: That isn’t JSON/)).toBeTruthy()
+    expect(current).toBe(co)
+
+    fireEvent.change(input, { target: { value: JSON.stringify(pale) } })
+    fireEvent.click(button)
+    expect(screen.getByText('Imported "Pale".')).toBeTruthy()
+    expect(current).toEqual(pale)
+    const href = screen.getByRole('link', { name: 'Download JSON' }).getAttribute('href')!
+    expect(href).toMatch(/^data:application\/json;charset=utf-8,/)
+    expect(JSON.parse(decodeURIComponent(href.split(',')[1]!))).toEqual(pale)
+  })
+
+  it('refuses invalid hex in the editor without replacing the theme', () => {
+    current = co
+    render(<ThemeEditor path="theme" />)
+    fireEvent.change(screen.getByLabelText('Base color hex'), { target: { value: 'orange' } })
+    expect((screen.getByRole('button', { name: 'Use this harmony' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(screen.getByLabelText('Primary hex'), { target: { value: 'orange' } })
+    expect(current).toBe(co)
+  })
 })
