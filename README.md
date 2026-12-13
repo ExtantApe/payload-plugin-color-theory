@@ -69,6 +69,8 @@ colorTheory({
 })
 ```
 
+`access` must answer exactly `true` to allow a write. Anything else, including a Payload where query such as "only rows you own", counts as no, and so does a thrown error.
+
 This adds:
 
 - a **Color themes** collection with the editor;
