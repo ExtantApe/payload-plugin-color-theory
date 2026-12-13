@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-12)
+
+**Host action: give `access`.** Setup now refuses a missing `access` function, so a host that left it out must add one.
 
 - Setup refuses a missing access function. Only an answer of exactly `true` allows a theme or settings write. Errors from the access function deny the write.
 - Nested theme fields are checked and rebuilt from known keys. Odd input such as an object in place of a format, harmony scheme, or intensity level is reported as invalid without throwing.
