@@ -108,6 +108,18 @@ describe('the theme editor', () => {
     expect(JSON.parse(decodeURIComponent(href.split(',')[1]!))).toEqual(pale)
   })
 
+  it('shows a not-imported message for a JSON file with an object in format', async () => {
+    current = co
+    const { container } = render(<ThemeEditor path="theme" />)
+    const json = JSON.stringify({ ...pale, format: { toString: 1 } })
+    const file = Object.assign(new File([json], 'theme.json', { type: 'application/json' }), {
+      text: async () => json,
+    })
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [file] } })
+    expect(await screen.findByText(/Not imported: Unknown format/)).toBeTruthy()
+    expect(current).toBe(co)
+  })
+
   it('refuses invalid hex in the editor without replacing the theme', () => {
     current = co
     render(<ThemeEditor path="theme" />)

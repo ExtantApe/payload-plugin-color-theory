@@ -1,5 +1,11 @@
 # Test audit
 
+## 2026-12-12
+
+- Access tests check all four write permissions with string, object, numeric, boolean, and promise answers, plus thrown errors and rejected promises.
+- Parser tests check that objects with a non-callable `toString` in format, harmony scheme, and intensity level produce validation problems. The editor test checks that importing such a JSON file shows a refusal and keeps the current theme.
+- Nested validation tests cover unknown keys, malformed values, round trips, and the save hook. The contrast tests verify that grading uses the raw ratio when the display rounds up. The contrast rounding gap is closed.
+
 ## 2026-12-12: periodic audit (14 days)
 
 - Promises: The README and decisions call for seven OKLCH harmonies, lighter and darker monochromatic shades, seven presets, and hex themes with primary and neutral required. Sites get light and dark palette tokens. Payload gets its own color scales, with admin styling off by default. One active theme serves the install. CSS revalidates with an ETag. Auto follows the device live, keeps the Payload storage key, and has a server-safe head script. Adjust mode aims for 4.5:1 text and 3:1 fills on their intended surfaces. Exact mode keeps chosen colors, shows warnings, and allows saves. Four brand levels and overrides control five kinds of element. The editor shows a live kit and graded contrast table, suggests fixes, announces results after a pause, and imports and exports hex JSON. The changelog since the last audit only corrects README claims about counts, required colors, monochromatic shades, override coverage, and live use. The code makes collection and settings reads public and gates all writes on the configured access rule. Import and save refuse bad input, failed imports keep the current field, and missing, unreadable, or disabled themes serve no CSS. Blocked storage should leave mode controls usable.

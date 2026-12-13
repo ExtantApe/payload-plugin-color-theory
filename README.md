@@ -2,7 +2,7 @@
 
 Color Theory for Payload: build site and admin themes from color harmonies (complementary, triadic, tetradic and more), with contrast checked in light and dark, an Auto, Light and Dark switch, and JSON import and export with hex values.
 
-**Status:** early, 0.x. 42 tests. Tried on a local copy of a real site in Chromium, light and dark:
+**Status:** early, 0.x. 78 tests. Tried on a local copy of a real site in Chromium, light and dark:
 
 - the editor works: presets, harmonies, import, export and save;
 - the admin takes on a saved theme's colors;
@@ -68,6 +68,8 @@ colorTheory({
   adminGroup: 'Design',
 })
 ```
+
+`access` must answer exactly `true` to allow a write. Anything else, including a Payload where query such as "only rows you own", counts as no, and so does a thrown error.
 
 This adds:
 
